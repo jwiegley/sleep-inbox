@@ -9,6 +9,8 @@ export default defineConfig(({ command, mode }) => {
     process.env.NODE_ENV = "production";
   }
   return {
+    // Every path of the bundle is relative, so the page works at an origin's root and under a prefix alike.
+    base: "./",
     plugins: [preact({ devToolsEnabled: false, prefreshEnabled: false, reactAliasesEnabled: false })],
     build: {
       target: "es2022",

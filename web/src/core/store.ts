@@ -17,7 +17,7 @@ export interface HostState {
 
 export type Sheet =
   | null
-  | { type: "promote"; count: number; sample: string[] }
+  | { type: "promote"; count: number; sample: string[]; only: string | undefined }
   | { type: "keep" }
   | { type: "reject" }
   | { type: "help" }
@@ -41,6 +41,7 @@ export interface VoteOptions {
   weeks?: number;
   note?: string;
   confirmed?: boolean;
+  only?: string;     // a row's own button: that row, unless it is one of the selected, which then go together
 }
 
 const UNDO_DEPTH = 50;
@@ -69,6 +70,7 @@ export class Store {
   private built: View | null = null;
   private tabs: Record<RecordState, number> | null = null;
   private anchor: string | null = null;
+  private placed = false;   // the cursor is where John put it, and no longer where the first load left it
   private readonly undos: Undo[] = [];
   private readonly listeners = new Set<() => void>();
   private readonly waiting = new Set<string>();   // hosts to ask again once no write is under way
@@ -116,8 +118,10 @@ export class Store {
   }
 
   // What a vote acts on: the selected records that are shown, in their order, or else the one under the cursor.
-  targets(): string[] {
+  // `only` names a row whose own button was pressed.
+  targets(only?: string): string[] {
     const view = this.view;
+    if (only !== undefined && !this.selected.has(only)) return view.items.has(only) ? [only] : [];
     if (this.selected.size > 0) {
       const chosen = view.keys.filter((key) => this.selected.has(key));
       if (chosen.length > 0) return chosen;
@@ -175,6 +179,8 @@ export class Store {
       }
       return;
     }
+    // Until the cursor has been moved it is the list's first row, whichever host answered first.
+    if (!this.placed) this.cursor = null;
     const at = this.cursor === null ? -1 : this.view.keys.indexOf(this.cursor);
     for (const [key, item] of this.items) if (item.host === host.name) this.items.delete(key);
     for (const record of answer.snapshot.records) {
@@ -234,6 +240,7 @@ export class Store {
   setCursor(key: string): void {
     if (!this.view.items.has(key) || key === this.cursor) return;
     this.cursor = key;
+    this.placed = true;
     this.changed();
   }
 
@@ -247,6 +254,7 @@ export class Store {
     const next = keys[Math.min(Math.max(this.at() + by, 0), keys.length - 1)] ?? null;
     if (next === this.cursor) return;
     this.cursor = next;
+    this.placed = true;
     this.changed();
   }
 
@@ -259,6 +267,7 @@ export class Store {
     if (key === null || !this.view.items.has(key)) return;
     if (!this.selected.delete(key)) this.selected.add(key);
     this.anchor = key;
+    this.placed = true;
     this.changed();
   }
 
@@ -272,6 +281,7 @@ export class Store {
       this.cursor = next;
       this.selected.add(next);
     }
+    this.placed = true;
     this.changed();
   }
 
@@ -284,6 +294,7 @@ export class Store {
     const [low, high] = from < 0 ? [to, to] : [Math.min(from, to), Math.max(from, to)];
     for (const each of keys.slice(low, high + 1)) this.selected.add(each);
     this.cursor = key;
+    this.placed = true;
     this.changed();
   }
 
@@ -327,7 +338,7 @@ export class Store {
   // ---------------------------------------------------------------- votes ----
   async vote(vote: Vote, options: VoteOptions = {}): Promise<void> {
     const view = this.view;
-    const keys = this.targets();
+    const keys = this.targets(options.only);
     const steps = new Map<string, Step>();
     const acting: string[] = [];
     for (const key of keys) {
@@ -354,7 +365,7 @@ export class Store {
     if (vote === "promote" && options.confirmed !== true) {
       // A promote writes permanent memory: it is asked once, with what it would promote in view.
       const sample = acting.slice(0, 3).map((key) => view.items.get(key)?.record.body ?? "");
-      this.sheet = { type: "promote", count: acting.length, sample };
+      this.sheet = { type: "promote", count: acting.length, sample, only: options.only };
       this.changed();
       return;
     }
@@ -399,6 +410,7 @@ export class Store {
     }
     for (const key of acting) this.selected.delete(key);
     this.anchor = null;
+    this.placed = true;
     this.pending += 1;
     this.notice = null;
     this.changed(true);
@@ -466,7 +478,7 @@ export class Store {
       + (refused > 0 ? ". " + plural(refused) + " not changed" + (why !== "" ? ": " + why : "") : "") + ".";
     this.notice = { text, tone: refused > 0 ? "danger" : "success" };
     this.pending -= 1;
-    if (undoing !== undefined && this.cursor === null || undoing !== undefined) {
+    if (undoing !== undefined) {
       // An undo shows what it brought back, where the view holds it.
       this.built = null;
       const returned = [...acting].find((key) => this.view.items.has(key));

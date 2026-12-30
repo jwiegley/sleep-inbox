@@ -3,7 +3,7 @@
 `make_home` lays down a private Sleep home and fills it through Sleep's own writer. Run as a program it makes one for
 the page's end-to-end tests:
 
-    python -P tests/homes.py DIR COUNT
+    python -P tests/homes.py DIR COUNT [SEED]
 """
 import os
 import random
@@ -90,5 +90,5 @@ def ids_of(store: SleepStore) -> list[str]:
 
 
 if __name__ == "__main__":
-    made = make_home(Path(sys.argv[1]), int(sys.argv[2]))
+    made = make_home(Path(sys.argv[1]), int(sys.argv[2]), seed=int(sys.argv[3]) if len(sys.argv) > 3 else 7)
     print(len(ids_of(made)))

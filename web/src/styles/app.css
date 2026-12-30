@@ -1,0 +1,548 @@
+/* Where the parts of the page stand. How a button, a tag, a field and a sheet look is base.css's; nothing here
+   names a colour that is not a token. */
+
+/* The element the page is drawn into is as tall as the window, so that the page's own grid has a height to
+   divide: without it every pane would be as tall as what it holds, and the list would draw every record. */
+#app {
+  height: 100%;
+}
+
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The bar across the top: the page's name, the hosts, the search field, and the two buttons at its end. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+  min-height: 3rem;
+  padding: var(--s-3) max(var(--s-5), env(safe-area-inset-right)) var(--s-3) max(var(--s-5), env(safe-area-inset-left));
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.bar-name {
+  font-size: var(--fs-5);
+  white-space: nowrap;
+}
+
+.hosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.host {
+  gap: var(--s-3);
+  font-weight: 400;
+}
+
+.host-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.bar-search {
+  flex: 1 1 12rem;
+  min-width: 8rem;
+  max-width: 28rem;
+  margin-inline-start: auto;
+}
+
+.bar-actions {
+  display: flex;
+  gap: var(--s-2);
+}
+
+/* Under the bar: the filters, the list, and the record. */
+.main {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--w-side) minmax(22rem, 1fr) minmax(0, 1fr);
+  /* One row, as tall as the page leaves and no taller: each column scrolls in itself. */
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.side {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-5);
+  background-color: var(--surface);
+  border-inline-end: 1px solid var(--line);
+}
+
+.side > * + * {
+  margin-top: var(--s-6);
+}
+
+.side-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin-top: var(--s-3);
+}
+
+/* One choice of a filter: its name, cut with an ellipsis, and how many records it would show. */
+.facet {
+  width: 100%;
+  min-height: 1.75rem;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-1) var(--s-3);
+  font-size: var(--fs-2);
+  font-weight: 400;
+  text-align: start;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.facet-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;          /* a path is cut at its start: its last parts say which project it is */
+  unicode-bidi: plaintext;
+}
+
+.facet-name--plain {
+  direction: ltr;
+}
+
+.facet-count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.side-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 1.75rem;
+  font-size: var(--fs-2);
+  cursor: pointer;
+}
+
+.side-check > .facet-count {
+  margin-inline-start: auto;
+}
+
+.side-note {
+  font-size: var(--fs-2);
+  color: var(--text-muted);
+}
+
+/* The list's column: the views, the rows, and the foot with the votes. */
+.col-list {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-inline-end: 1px solid var(--line);
+}
+
+.tabs {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  gap: var(--s-3);
+}
+
+.tab-count {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.tabs-end {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--fs-2);
+  color: var(--text-muted);
+}
+
+.filters-toggle {
+  display: none;
+}
+
+/* The scroller, and over its top the heading of the group its first row is of. */
+.list-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.list {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.list:focus-visible {
+  outline-offset: -2px;
+}
+
+/* As tall as every line together; the lines drawn are placed in it. */
+.list-inner {
+  position: relative;
+}
+
+.line {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  height: 100%;
+  padding: 0 var(--s-5);
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.group-name {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  unicode-bidi: plaintext;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-strong);
+}
+
+.group-count {
+  flex: none;
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.group--pinned {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+
+/* A row: the box that selects it, then its two lines. The row the keys act on has the soft fill and a bar at
+   its start; a selected one has the box's tick. */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--s-4);
+  align-items: start;
+  height: 100%;
+  padding: var(--s-3) var(--s-5);
+  border-bottom: 1px solid var(--line);
+  cursor: default;
+}
+
+.row[aria-selected="true"] {
+  background-color: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.row[data-picked="true"] {
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.row[aria-selected="true"][data-picked="true"] {
+  background-color: color-mix(in srgb, var(--accent) 22%, var(--surface));
+}
+
+.row > .check {
+  margin-top: var(--s-1);
+}
+
+.row-main {
+  min-width: 0;
+  display: grid;
+  row-gap: var(--s-1);
+}
+
+.row-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-width: 0;
+  min-height: 1.25rem;
+}
+
+.row-where {
+  min-width: 0;
+  font-size: var(--fs-2);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row-age {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: var(--fs-1);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.row-line {
+  font-size: var(--fs-3);
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* The row's own buttons, at its end, over its second line. Hidden by their opacity alone, so that Tab reaches
+   them; shown under a pointer that hovers and while the focus is in the row. */
+.row-actions {
+  position: absolute;
+  inset-block-end: var(--s-2);
+  inset-inline-end: var(--s-4);
+  display: flex;
+  gap: var(--s-2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.row:focus-within .row-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .row:hover .row-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* The foot: what was done, and the votes on what is selected. */
+.foot {
+  flex: none;
+  border-top: 1px solid var(--line);
+  background-color: var(--surface);
+  padding: var(--s-3) var(--s-5) calc(var(--s-3) + env(safe-area-inset-bottom));
+}
+
+.notice {
+  min-height: 1.3em;
+  font-size: var(--fs-2);
+  line-height: 1.3;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.notice[data-tone="success"] {
+  color: var(--ok);
+}
+
+.notice[data-tone="danger"] {
+  color: var(--danger);
+}
+
+.votes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+}
+
+.votes > .votes {
+  margin-top: 0;
+}
+
+.votes-what {
+  font-size: var(--fs-2);
+  color: var(--text-muted);
+  margin-inline-end: var(--s-2);
+}
+
+.votes-end {
+  margin-inline-start: auto;
+  display: flex;
+  gap: var(--s-3);
+}
+
+/* The record under the cursor, whole. */
+.col-detail {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-6);
+}
+
+.detail {
+  max-width: var(--w-read);
+}
+
+.detail > * + * {
+  margin-top: var(--s-5);
+}
+
+.detail-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.detail-body {
+  font-size: var(--fs-4);
+  line-height: 1.55;
+  color: var(--text-strong);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.detail-signal {
+  padding: var(--s-4) var(--s-5);
+  border-inline-start: 3px solid var(--accent);
+  background-color: var(--surface);
+  border-radius: 0 var(--r-1) var(--r-1) 0;
+  font-size: var(--fs-2);
+}
+
+.detail-signal[data-tone="danger"] {
+  border-color: var(--danger);
+}
+
+.detail-signal[data-tone="ok"] {
+  border-color: var(--ok);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: var(--s-2) var(--s-5);
+  font-size: var(--fs-2);
+}
+
+.facts > dt {
+  color: var(--text-muted);
+}
+
+.facts > dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+/* The key help: each key beside what it does. */
+.key-map {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--s-3) var(--s-5);
+  font-size: var(--fs-2);
+  align-items: baseline;
+}
+
+.key-map > dt {
+  font-family: var(--font-mono);
+  color: var(--text-strong);
+}
+
+.sample {
+  padding-inline-start: var(--s-5);
+  font-size: var(--fs-2);
+}
+
+.sample > li {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.sample > li + li {
+  margin-top: var(--s-3);
+}
+
+/* Under 1000 the filters fold away behind their button, over the list. */
+@media (max-width: 62.4375em) {
+  .main {
+    grid-template-columns: minmax(20rem, 1fr) minmax(0, 1fr);
+  }
+
+  .filters-toggle {
+    display: inline-flex;
+  }
+
+  .side {
+    display: none;
+  }
+
+  .main[data-filters="open"] > .side {
+    display: block;
+    grid-column: 1;
+    grid-row: 1;
+    z-index: var(--z-menu);
+    box-shadow: var(--shadow-pop);
+    max-width: 22rem;
+  }
+
+  .main > .col-list {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+/* Under 700 the page is one column: the list. A record opens in a sheet. */
+@media (max-width: 43.6875em) {
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .col-detail {
+    display: none;
+  }
+
+  .col-list {
+    border-inline-end: 0;
+  }
+
+  .bar-search {
+    max-width: none;
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .row-actions {
+    display: none;
+  }
+
+  .btn .kbd {
+    display: none;
+  }
+}

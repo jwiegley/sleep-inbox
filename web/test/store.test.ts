@@ -24,6 +24,21 @@ describe("snapshots", () => {
     expect(store.view.keys).toHaveLength(3);
     expect(store.counts.inbox).toBe(3);
   });
+  it("starts on the list's first row, whichever host answered first", async () => {
+    const gateway = new FakeGateway("alpha", { alpha: many("alpha", 3), beta: [] });
+    const store = new Store(gateway, () => NOW);
+    gateway.down.add("alpha");
+    await store.start();
+    gateway.records.get("beta")?.set("old", { ...many("beta", 1)[0]!, id: "old", ts: "2020-01-01T00:00:00+0000" });
+    gateway.change("beta", "old", {});
+    await store.refresh();
+    expect(store.cursor).toBe("beta/old");
+    gateway.down.delete("alpha");
+    await store.refresh();
+    store.setFilter({ grouped: false });
+    expect(store.cursor).toBe("alpha/a0000");
+    expect(store.view.keys.at(-1)).toBe("beta/old");
+  });
   it("shows a host that is down as unreachable, and the others all the same", async () => {
     const gateway = new FakeGateway("alpha", { alpha: many("alpha", 4), beta: many("beta", 3), gamma: many("gamma", 2) });
     gateway.down.add("beta");
@@ -217,6 +232,21 @@ describe("votes", () => {
     expect(store.counts).toMatchObject({ rejected: 1, discarded: 0 });
     expect(store.notice?.text).toContain("not changed: is rejected");
     expect(gateway.calls.filter((call) => call === "snapshot alpha")).toHaveLength(2);
+  });
+  it("takes a row's own button for that row, or for the selection the row is part of", async () => {
+    const { gateway, store } = await started({ alpha: many("alpha", 6) });
+    await store.vote("discard", { only: "alpha/a0003" });
+    expect(gateway.votes.at(-1)?.body.ids).toEqual(["a0003"]);
+    expect(store.cursor).toBe("alpha/a0000");
+    store.toggle("alpha/a0001");
+    store.toggle("alpha/a0002");
+    await store.vote("keep", { only: "alpha/a0005" });
+    expect(gateway.votes.at(-1)?.body.ids).toEqual(["a0005"]);
+    expect(store.selected.size).toBe(2);
+    await store.vote("reject", { only: "alpha/a0002" });
+    expect(gateway.votes.at(-1)?.body.ids).toEqual(["a0001", "a0002"]);
+    await store.vote("promote", { only: "alpha/a0004" });
+    expect(store.sheet).toMatchObject({ type: "promote", count: 1, only: "alpha/a0004" });
   });
   it("means nothing where it does not apply", async () => {
     const { gateway, store } = await started({ alpha: [record("r1", { state: "rejected" })] });

@@ -1,13 +1,7 @@
-/* The tokens of the look (the look-and-feel addendum, section 2, with the
-   additions of its section 14): every colour, face, size, space, radius,
-   shadow, layer, width and time the other sheets use, as custom properties of
-   the root. This is the one sheet that holds a colour. A colour is written
-   once, as light-dark(<light>, <dark>), which follows the root's
-   color-scheme: the system's, until the attribute data-theme names one (spike
-   S5 proved the form in both engines). Nothing is fetched, and the root's own
-   size of type is never set, so that 1rem is the reader's. The values are
-   measured: test/policy/tokens.test.ts holds text to 4.5:1 and a control's
-   boundary to 3:1 in both themes. */
+/* The tokens of the look, as the agent inbox has them: every colour, face, size, space, radius, shadow, layer,
+   width and time the other sheets use, as custom properties of the root. This is the one sheet that holds a
+   colour. A colour is written once, as light-dark(<light>, <dark>), which follows the root's color-scheme: the
+   system's. Nothing is fetched, and the root's own size of type is never set, so that 1rem is the reader's. */
 :root {
   color-scheme: light dark;
 
