@@ -1,0 +1,23 @@
+{
+  "name": "sleep-inbox-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && tsc --noEmit -p tsconfig.core.json && vite build",
+    "watch": "vite build --watch",
+    "test": "vitest run",
+    "e2e": "sh scripts/e2e.sh"
+  },
+  "dependencies": {
+    "preact": "10.29.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@preact/preset-vite": "2.10.2",
+    "@types/node": "22.19.17",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vitest": "4.1.12"
+  }
+}

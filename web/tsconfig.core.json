@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  // The page's logic is checked a second time against the library without the DOM: nothing under src/core may
+  // name a document, a window or an element. Neither JSX option is inherited, since the JSX runtime's types
+  // would bring the DOM library back.
+  "compilerOptions": { "lib": ["ES2022"], "types": [], "jsx": null, "jsxImportSource": null },
+  "include": ["src/core"],
+  "exclude": []
+}
