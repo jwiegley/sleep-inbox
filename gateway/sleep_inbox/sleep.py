@@ -53,6 +53,7 @@ class Snapshot:
     etag: str
     body: bytes
     counts: dict
+    records: dict
 
 
 def _int(value) -> int:
@@ -95,6 +96,9 @@ class SleepStore:
         self.home = Path(self.paths.SLEEP_HOME)
         self._user_home = os.path.expanduser("~")
         self._cache: tuple[tuple, Snapshot] | None = None
+        # Each record's file as last parsed, by path, with the file's signature: a file Sleep has not touched
+        # since is not read again.
+        self._files: dict[str, tuple[tuple, dict | None]] = {}
         self.host = ""
         self.keep_weeks = 8.0
 
@@ -172,16 +176,54 @@ class SleepStore:
                 stamps.append(0)
         return tuple(stamps)
 
+    def _scan(self, directory: str, seen: set) -> list[dict]:
+        """The parsed records of one directory, by name. Sleep writes a record as a new file renamed into place,
+        so a file whose signature is unchanged holds what it held."""
+        out = []
+        try:
+            entries = sorted(os.scandir(directory), key=lambda entry: entry.name)
+        except OSError:
+            return out
+        for entry in entries:
+            if not entry.name.endswith(".md"):
+                continue
+            try:
+                stat = entry.stat()
+            except OSError:
+                continue
+            signature = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
+            seen.add(entry.path)
+            cached = self._files.get(entry.path)
+            if cached is None or cached[0] != signature:
+                try:
+                    with open(entry.path, encoding="utf-8") as handle:
+                        meta, body = self.store.parse(handle.read())
+                except (OSError, UnicodeError):
+                    meta = None
+                else:
+                    meta["_body"] = body
+                    meta["_name"] = entry.name[:-3]
+                cached = (signature, meta)
+                self._files[entry.path] = cached
+            if cached[1] is not None and cached[1]["_body"].strip():
+                out.append(cached[1])
+        return out
+
     def _load(self) -> list[tuple[dict, bool]]:
-        """Every record once, with whether its file is the archive's. The pool's copy stands where both hold one."""
-        pool = self.store.list_candidates(with_body=True)
+        """Every record once, with whether its file is the archive's, by Sleep's own rules of what a record is
+        (`list_candidates`, `_archived_candidates`). The pool's copy stands where both hold one."""
+        seen_paths: set = set()
+        pool = [meta for meta in self._scan(self.paths.candidates_dir(), seen_paths)
+                if meta.get("id") == meta["_name"]]
         seen = {meta["id"] for meta in pool}
         out = [(meta, False) for meta in pool]
-        for meta in self.store._archived_candidates(with_body=True):
-            if meta["id"] in seen or not str(meta.get("_body", "")).strip():
+        for meta in self._scan(self.paths.archive_dir("candidates"), seen_paths):
+            if not meta.get("id") or meta["id"] in seen:
                 continue
             seen.add(meta["id"])
             out.append((meta, True))
+        for path in [path for path in self._files if path not in seen_paths]:
+            del self._files[path]
         return out
 
     def _events(self):
@@ -221,10 +263,13 @@ class SleepStore:
         if ledger is None or not record.get("cwd"):
             return None
         rows, reserved = ledger
-        try:
-            ref = self.feedback.reference(record)
-        except Exception:
-            return None
+        ref = record.get("_ref")
+        if ref is None:
+            try:
+                ref = self.feedback.reference(record)
+            except Exception:
+                return None
+            record["_ref"] = ref        # of the file's own fields, so it stands for as long as the file does
         by_project = rows.get(ref)
         if not by_project:
             return None
@@ -331,10 +376,10 @@ class SleepStore:
         counts = self._counts(records, loaded)
         payload = {"host": self.host, "keep_weeks": self.keep_weeks, "signals": ledger is not None,
                    "counts": counts, "records": records}
-        etag = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:32]
-        payload["etag"] = etag
-        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
-        return Snapshot(etag=etag, body=body, counts=counts)
+        rest = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+        etag = hashlib.sha256(rest).hexdigest()[:32]
+        body = b'{"etag":"' + etag.encode() + b'",' + rest[1:]
+        return Snapshot(etag=etag, body=body, counts=counts, records={record["id"]: record for record in records})
 
     def snapshot(self) -> Snapshot:
         """Every record with its state and signal, and the counts. Kept until a directory it was read from
@@ -455,3 +500,13 @@ class SleepStore:
             results.append({"id": cid, "ok": bool(ok), "state": self.state_of(cid), "detail": detail})
         self._cache = None
         return results
+
+    def vote_and_show(self, action: str, ids: list[str], weeks: float | None = None, note: str = "") -> dict:
+        """A vote, and what the page needs to show its outcome without asking again: each changed record as it
+        is now, the counts, and the snapshot's tag."""
+        results = self.vote(action, ids, weeks, note)
+        snap = self.snapshot()
+        for result in results:
+            if result["ok"]:
+                result["record"] = snap.records.get(result["id"])
+        return {"results": results, "counts": snap.counts, "etag": snap.etag}

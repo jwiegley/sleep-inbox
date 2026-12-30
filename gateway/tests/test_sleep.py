@@ -331,6 +331,29 @@ def test_a_snapshot_is_kept_until_sleep_changes_the_home(store):
     assert second.etag != first.etag and second.counts["rejected"] == 1
 
 
+def test_only_the_files_that_changed_are_read_again(store, monkeypatch):
+    ids = homes.ids_of(store)
+    store.snapshot()
+    parsed = []
+    real = store.store.parse
+    monkeypatch.setattr(store.store, "parse", lambda text: parsed.append(1) or real(text))
+    time.sleep(0.01)
+    store.store._write_candidate(store._candidate_path(ids[0]), dict(meta_of(store, ids[0]), notes="changed"),
+                                 store.store.get_candidate(ids[0])[1])
+    parsed.clear()
+    assert records(store)[ids[0]]["notes"] == "changed" and len(parsed) == 1
+    os.unlink(store._candidate_path(ids[1]))
+    assert ids[1] not in records(store) and len(records(store)) == 11
+
+
+def test_a_vote_answers_with_each_changed_record(store):
+    ids = homes.ids_of(store)
+    shown = store.vote_and_show("keep", ids[:2] + ["c0"], weeks=3)
+    assert [result.get("record", {}).get("state") for result in shown["results"]] == ["parked", "parked", None]
+    assert shown["results"][0]["record"] == records(store)[ids[0]]
+    assert shown["counts"]["parked"] == 2 and shown["etag"] == store.snapshot().etag
+
+
 def test_the_permanent_store_is_sleeps_own_and_never_the_working_directorys(store, tmp_path, monkeypatch):
     legacy = tmp_path / "home" / ".claude-work" / "projects" / "x" / "memory"
     legacy.mkdir(parents=True)

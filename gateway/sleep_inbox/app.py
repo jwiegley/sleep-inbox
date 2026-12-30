@@ -191,15 +191,9 @@ async def votes(request: web.Request) -> web.Response:
         vote = None
     if vote is None:
         return _refuse(400, "bad_vote")
-    store = request.app[STORE]
-
-    def run():
-        results = store.vote(*vote)
-        snap = store.snapshot()
-        return results, snap
-
-    results, snap = await _in_worker(request, run)
-    return _json({"results": results, "counts": snap.counts, "etag": snap.etag})
+    response = _json(await _in_worker(request, request.app[STORE].vote_and_show, *vote))
+    response.enable_compression()
+    return response
 
 
 async def healthz(request: web.Request) -> web.Response:

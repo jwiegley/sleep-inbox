@@ -64,6 +64,9 @@ def test_a_vote_changes_the_store_and_answers_with_the_new_counts(store):
             return voted, after, kept, rejected, undone
     voted, after, kept, rejected, undone = run(go())
     assert [r["state"] for r in voted["results"]] == ["discarded"] * 3 and all(r["ok"] for r in voted["results"])
+    assert [r["record"] for r in voted["results"]] == [
+        record for cid in ids[:3] for record in after["records"] if record["id"] == cid]
+    assert kept["results"][0]["record"]["kept_until"] and rejected["results"][0]["record"]["notes"] == "wrong"
     assert voted["counts"]["inbox"] == 9 and voted["counts"]["discarded"] == 3 and voted["etag"] == after["etag"]
     assert kept["results"][0]["state"] == "parked" and rejected["results"][0]["state"] == "rejected"
     assert store.store.get_candidate(ids[4])[0]["status"] == "provisional"       # restored below
