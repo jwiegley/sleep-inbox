@@ -352,6 +352,19 @@ def test_a_vote_answers_with_each_changed_record(store):
     assert [result.get("record", {}).get("state") for result in shown["results"]] == ["parked", "parked", None]
     assert shown["results"][0]["record"] == records(store)[ids[0]]
     assert shown["counts"]["parked"] == 2 and shown["etag"] == store.snapshot().etag
+    again = store.vote_and_show("restore", ids[:1])
+    assert again["before"] == shown["etag"] and again["etag"] != again["before"]
+
+
+def test_a_parked_record_that_was_discarded_or_rejected_comes_back_parked(store):
+    gone, wrong = homes.ids_of(store)[:2]
+    store.vote("keep", [gone, wrong], weeks=3)
+    until = meta_of(store, gone)["kept_until"]
+    one(store, "discard", gone)
+    one(store, "reject", wrong)
+    assert one(store, "restore", gone)["state"] == "parked" and one(store, "restore", wrong)["state"] == "parked"
+    assert meta_of(store, gone)["kept_until"] == until
+    assert one(store, "restore", gone)["state"] == "inbox"
 
 
 def test_the_permanent_store_is_sleeps_own_and_never_the_working_directorys(store, tmp_path, monkeypatch):

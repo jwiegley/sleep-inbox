@@ -49,7 +49,7 @@ Every vote can be taken back:
 | From | Action | How |
 |---|---|---|
 | parked (kept) | `restore` | removes `kept` and `kept_until` |
-| discarded | `restore` | sets `status: provisional`; Sleep's own relocation moves the file back to `candidates/` |
+| discarded | `restore` | sets `status: provisional`; Sleep's own relocation moves the file back to `candidates/`. A record that was parked when it was discarded is parked again |
 | rejected | `restore` | sets `status: provisional`, and puts back the note the rejection replaced |
 | promoted | `demote` | `store.demote(id)`: Sleep marks the T2 copy retracted, drops its index line, and leaves the candidate refused |
 | promoted | `unpromote` | `demote`, then `restore`, which also puts back the record's source as it was before the confirmation |
@@ -133,7 +133,7 @@ All under `/api/v1`. Every request must carry the header `X-Sleep-Inbox: 1`.
 |---|---|
 | `GET /api/v1/hosts` | this host's name, and the peers it can reach for, by name |
 | `GET /api/v1/hosts/{host}/snapshot` | counts, version, and every record with its state and signal; `If-None-Match` gives 304 while nothing changed |
-| `POST /api/v1/hosts/{host}/votes` | body `{action, ids, weeks?, note?}`; per-id results, new counts and version |
+| `POST /api/v1/hosts/{host}/votes` | body `{action, ids, weeks?, note?}`; per-id results, each changed record as it is now, the counts, and the snapshot's tag before and after |
 | `GET /healthz` | `{ok, host, version}`; no data |
 
 Everything else is the bundle's files, by an exact list made at start.

@@ -68,6 +68,7 @@ def test_a_vote_changes_the_store_and_answers_with_the_new_counts(store):
         record for cid in ids[:3] for record in after["records"] if record["id"] == cid]
     assert kept["results"][0]["record"]["kept_until"] and rejected["results"][0]["record"]["notes"] == "wrong"
     assert voted["counts"]["inbox"] == 9 and voted["counts"]["discarded"] == 3 and voted["etag"] == after["etag"]
+    assert voted["before"] != voted["etag"] and kept["before"] == voted["etag"]
     assert kept["results"][0]["state"] == "parked" and rejected["results"][0]["state"] == "rejected"
     assert store.store.get_candidate(ids[4])[0]["status"] == "provisional"       # restored below
     assert all(r["ok"] and r["state"] == "inbox" for r in undone["results"]) and undone["counts"]["inbox"] == 12

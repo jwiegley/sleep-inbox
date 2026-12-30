@@ -433,10 +433,14 @@ class SleepStore:
 
     def _restore(self, cid: str) -> bool:
         def change(meta: dict) -> None:
+            if meta.get("status") == "provisional":
+                # Parked: the restore ends the keep. Of any other state it takes back the verdict alone, and a
+                # record that was parked when it was discarded or rejected is parked again.
+                meta.pop("kept", None)
+                meta.pop("kept_until", None)
             meta["status"] = "provisional"
             meta["reviewed"] = self.paths.now()
-            for key in ("kept", "kept_until", DISCARDED_AT):
-                meta.pop(key, None)
+            meta.pop(DISCARDED_AT, None)
             if PREV_NOTES in meta:
                 meta["notes"] = meta.pop(PREV_NOTES)
             if PREV_SOURCE in meta:
@@ -504,9 +508,12 @@ class SleepStore:
     def vote_and_show(self, action: str, ids: list[str], weeks: float | None = None, note: str = "") -> dict:
         """A vote, and what the page needs to show its outcome without asking again: each changed record as it
         is now, the counts, and the snapshot's tag."""
+        before = self.snapshot().etag
         results = self.vote(action, ids, weeks, note)
         snap = self.snapshot()
         for result in results:
             if result["ok"]:
                 result["record"] = snap.records.get(result["id"])
-        return {"results": results, "counts": snap.counts, "etag": snap.etag}
+        # `before` is the tag of what these results were applied to: a page that holds that snapshot, and
+        # applies them, holds the one tagged `etag`.
+        return {"results": results, "counts": snap.counts, "before": before, "etag": snap.etag}
