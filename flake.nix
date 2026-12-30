@@ -1,10 +1,17 @@
 {
   description = "sleep-inbox: a web inbox for Sleep's provisional memory";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
+    # Sleep's own release tree, which the gateway's tests run against.
+    sleep = {
+      url = "github:aydinnyunus/sleep/v0.8.29";
+      flake = false;
+    };
+  };
 
   outputs =
-    { nixpkgs, ... }:
+    { nixpkgs, sleep, ... }:
     let
       systems = [
         "aarch64-darwin"
@@ -38,6 +45,9 @@
             PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD = "1";
             SLEEP_INBOX_PLAYWRIGHT_DRIVER = pkgs.playwright-driver.version;
             SLEEP_INBOX_PYTHON = "${python}/bin/python";
+            # The directory that holds sleepkit/. Point it at another Sleep
+            # tree to run the suite against that one.
+            SLEEP_INBOX_SLEEPKIT = "${sleep}";
           };
         }
       );

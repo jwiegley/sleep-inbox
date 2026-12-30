@@ -1,0 +1,4 @@
+#!/bin/sh
+# The gateway from this checkout, under the development shell's interpreter.
+here=$(cd "$(dirname "$0")/.." && pwd)
+PYTHONPATH="$here" exec "${SLEEP_INBOX_PYTHON:-python3}" -P -m sleep_inbox "$@"

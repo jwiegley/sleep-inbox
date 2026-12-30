@@ -1,0 +1,14 @@
+# Nothing installs this package: bin/sleep-inbox runs it from the tree, and the
+# Nix package copies the tree. This file holds the tests' settings.
+[project]
+name = "sleep-inbox"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["aiohttp>=3.10"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]

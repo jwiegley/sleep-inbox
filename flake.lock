@@ -18,7 +18,25 @@
     },
     "root": {
       "inputs": {
-        "nixpkgs": "nixpkgs"
+        "nixpkgs": "nixpkgs",
+        "sleep": "sleep"
+      }
+    },
+    "sleep": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797189477,
+        "narHash": "sha256-1gFbU7G+ps7Abp7U2Hv9BHk+EMFwFvDBHDJi9J/9xco=",
+        "owner": "aydinnyunus",
+        "repo": "sleep",
+        "rev": "bae993918d7d01a418876ca635455b2d659f4b3b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "aydinnyunus",
+        "ref": "v0.8.29",
+        "repo": "sleep",
+        "type": "github"
       }
     }
   },
